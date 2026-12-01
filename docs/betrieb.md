@@ -100,9 +100,31 @@ Ein neuer API-Key für Claude gehört in einen eigenen Key für den Betrieb (Ant
 ## Datenbank
 
 - Pausiert nach 15 Minuten ohne Verbindung. Der erste Zugriff weckt sie (bis ca. eine Minute). *Flowtr* zeigt solange «*Flowtr* startet …» bzw. «Die Datenbank wacht auf …».
-- Das Gratis-Kontingent zeigt das Portal unter «SQL-Datenbank → Übersicht → Free monthly vCore amount». Ist es aufgebraucht, pausiert die Datenbank bis Ende Monat. Notfalls im Portal unter «Compute + storage» auf «Continue using database for additional charges» umstellen. Das lässt sich nicht rückgängig machen.
+- Das Gratis-Kontingent zeigt das Portal unter «SQL-Datenbank → Übersicht → Free monthly vCore amount». Ist es aufgebraucht, pausiert die Datenbank bis Anfang des nächsten Monats. So bleiben die Kosten bei 0.
 - **Zugriff von Hand:** Nur Mitglieder der Gruppe `flowtr-sql-admins` mit Entra-Anmeldung. Im Portal: «Query editor». Danach die Verbindung schliessen, sonst pausiert die Datenbank nicht.
 - **Restore:** Point-in-Time-Restore bis 7 Tage zurück. Das Offsite-Backup folgt mit einer eigenen Story ([Backup](../specs/backup.md)).
+
+> **Achtung:** Im Portal unter «Compute + storage» nie «Continue using database for additional charges» wählen. Diese Einstellung lässt sich nicht rückgängig machen, auch nicht im nächsten Monat. Die Datenbank verrechnet dann jede Nutzung über dem Kontingent (ca. CHF 0.26 pro Stunde online, bis ca. CHF 180 im Monat). `main.bicep` verlangt `AutoPause`: Danach schlägt jeder Deploy der Infrastruktur fehl (`Cannot update FreeLimitExhaustionBehavior from BillOverUsage to AutoPause`). Der einzige Weg zurück ist der Umzug in eine neue Free-Datenbank (unten).
+
+### Umzug in eine neue Free-Datenbank
+
+Azure erstellt eine Free-Datenbank nur leer, nicht als Kopie oder Restore. Darum zieht man die Daten mit einem BACPAC um. Voraussetzungen: `sqlpackage` (`dotnet tool install -g microsoft.sqlpackage`), `sqlcmd`, Mitglied in `flowtr-sql-admins`.
+
+1. App stoppen, damit niemand schreibt: im Portal unter «Container App → Revisions» die aktive Revision deaktivieren.
+2. Leere Free-Datenbank `flowtr-new` erstellen, mit denselben Eigenschaften wie `database` in `main.bicep` (`useFreeLimit: true`, `freeLimitExhaustionBehavior: 'AutoPause'`), z.B. mit `az rest --method put` auf `…/servers/<server>/databases/flowtr-new?api-version=2023-08-01`.
+3. Temporäre Firewall-Regel für die eigene IP: `az sql server firewall-rule create -g rg-flowtr -s <server> -n temp-migration --start-ip-address <ip> --end-ip-address <ip>`.
+4. Export und Import:
+   ```bash
+   TOKEN=$(az account get-access-token --resource https://database.windows.net/ --query accessToken -o tsv)
+   sqlpackage /a:Export /ssn:<server>.database.windows.net /sdn:flowtr /at:"$TOKEN" /tf:flowtr.bacpac
+   sqlpackage /a:Import /tsn:<server>.database.windows.net /tdn:flowtr-new /at:"$TOKEN" /sf:flowtr.bacpac
+   ```
+   Das BACPAC an einem sicheren Ort aufbewahren.
+5. Beide Datenbanken vergleichen: pro Tabelle Anzahl Zeilen und `HASHBYTES('SHA2_256', (SELECT * … ORDER BY … FOR JSON PATH, INCLUDE_NULL_VALUES))`. Erst weiter, wenn alles gleich ist.
+6. Umbenennen: `az sql db rename … -n flowtr --new-name flowtr-old`, dann `… -n flowtr-new --new-name flowtr`. Connection String und `main.bicep` bleiben gleich. Die App-Identität ist in `flowtr-sql-admins` und braucht keinen eigenen Datenbank-Benutzer.
+7. Firewall-Regel löschen. Der Lock `keep-journal` verhindert das: Lock kurz löschen, Regel löschen, Lock sofort wieder erstellen (`az lock create -g rg-flowtr -n keep-journal --resource-type Microsoft.Sql/servers --resource <server> --lock-type CanNotDelete`).
+8. Revision wieder aktivieren, Anmeldung und Daten prüfen.
+9. `flowtr-old` einige Wochen behalten. Ohne Verbindung pausiert sie und kostet nichts. Zum Löschen den Lock wie in Schritt 7 kurz entfernen.
 
 ## Für Forks
 
