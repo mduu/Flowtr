@@ -69,6 +69,8 @@ What-if meldet auch Eigenschaften, die sich nicht ändern: Ausdrücke wie `[refe
 
 Jeder Push auf `main`, der die App ändert, baut nach grünen Tests ein neues Image. Änderungen nur an `specs/`, `docs/`, `deploy/`, `assets/` oder an `*.md` starten die Pipeline nicht. Das Image hat die Tags Commit und `latest`. Die Pipeline hat zwei Jobs: «Build and test» baut, testet und veröffentlicht das Image. «Deploy to Azure» setzt es auf App und Job. Danach wartet dieser Job, bis *Flowtr* bereit ist (`/status`). Dabei wacht die Datenbank auf, und *Flowtr* wendet die Migrationen an. GitHub behält die letzten 10 Images.
 
+**Abhängigkeiten:** Dependabot (`.github/dependabot.yml`) schlägt am ersten Freitag im Monat um 19 Uhr Updates vor. Pro Ökosystem gibt es einen Pull Request mit allen Updates: NuGet-Pakete, .NET SDK (`src/global.json`) und GitHub Actions. Die CI baut und testet jeden Pull Request. Nach dem Merge auf `main` deployt die Pipeline wie gewohnt.
+
 **Zurück auf eine frühere Version:** im Portal unter «Container App → Revisions» die frühere Revision aktivieren, oder `az containerapp update --image ghcr.io/<owner>/flowtr:<commit>`.
 
 ## Kultur
