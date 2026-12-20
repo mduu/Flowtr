@@ -36,6 +36,7 @@ This file gives the short rules that always apply. The specs give the details. B
 | `specs/` | Specifications (what we build and why) |
 | `assets/` | Logo and images |
 | `.github/workflows/` | CI (`ci.yml`): build and test on each push to `main` and each pull request that changes the app (not `specs/`, `docs/`, `deploy/`, `assets/`, `*.md`). On `main` also: publish the image and deploy it to Azure (`docs/betrieb.md`). `infra.yml`: what-if, then deploy `deploy/main.bicep` after approval, on each push to `main` that changes it, or by hand |
+| `.github/dependabot.yml` | Dependabot: on the first Friday evening of each month, one pull request for each ecosystem (NuGet, .NET SDK, GitHub Actions) |
 | `.claude/skills/` | Claude Code skills |
 
 ## Running
