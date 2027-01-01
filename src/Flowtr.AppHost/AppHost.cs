@@ -11,7 +11,7 @@ var blobs = builder.AddAzureStorage("storage")
         .WithLifetime(ContainerLifetime.Persistent))
     .AddBlobs("blobs");
 
-var server = builder.AddProject<Projects.Flowtr_Server>("server")
+var server = builder.AddDotnetProject("server", "../Flowtr.Server/Flowtr.Server.csproj")
     .WithReference(database)
     .WithReference(blobs)
     .WaitFor(database)
