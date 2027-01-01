@@ -6,7 +6,7 @@ updates:
   # NuGet packages: versions only in src/Directory.Packages.props.
   - package-ecosystem: nuget
     directory: /src
-    schedule: &first-friday
+    schedule:
       interval: cron
       # 19:00 on the first Friday of the month.
       cronjob: "0 19 * * fri#1"
@@ -29,7 +29,10 @@ updates:
   # .NET SDK in src/global.json.
   - package-ecosystem: dotnet-sdk
     directory: /src
-    schedule: *first-friday
+    schedule:
+      interval: cron
+      cronjob: "0 19 * * fri#1"
+      timezone: Europe/Zurich
     open-pull-requests-limit: 1
     ignore:
       - dependency-name: "*"
@@ -38,7 +41,10 @@ updates:
   # Actions in .github/workflows.
   - package-ecosystem: github-actions
     directory: /
-    schedule: *first-friday
+    schedule:
+      interval: cron
+      cronjob: "0 19 * * fri#1"
+      timezone: Europe/Zurich
     open-pull-requests-limit: 1
     groups:
       github-actions:
