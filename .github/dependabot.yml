@@ -1,0 +1,46 @@
+# Dependabot: proposes dependency updates on the first Friday evening of each month.
+# Each ecosystem gets one pull request with all its updates. CI builds and tests each pull request.
+version: 2
+
+updates:
+  # NuGet packages: versions only in src/Directory.Packages.props.
+  - package-ecosystem: nuget
+    directory: /src
+    schedule: &first-friday
+      interval: cron
+      # 19:00 on the first Friday of the month.
+      cronjob: "0 19 * * fri#1"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 1
+    # Stay on .NET 10. Remove these rules with the update to .NET 11.
+    ignore:
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      # From 1.21 on, OpenTelemetry needs a package of .NET 11.
+      - dependency-name: "OpenTelemetry.*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      nuget:
+        applies-to: version-updates
+        patterns: ["*"]
+
+  # .NET SDK in src/global.json.
+  - package-ecosystem: dotnet-sdk
+    directory: /src
+    schedule: *first-friday
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Actions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: *first-friday
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]
